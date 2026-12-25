@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>برج التركيز Focus Tower | لعبة ثلاثية الأبعاد مجانية — Knowledge Vault</title>
+<meta name="description" content="لعبة مجانية ثلاثية الأبعاد من Knowledge Vault: أسقط كل طبقة في اللحظة الدقيقة وابنِ برج تركيزك حتى الطابق 25. بلا تسجيل وبلا إعلانات وبلا جمع بيانات.">
+<script src="https://cdn.babylonjs.com/babylon.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:#071522;color:#fff}
+#game{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.hud{position:fixed;top:0;right:0;left:0;display:flex;justify-content:space-between;align-items:flex-start;padding:12px 14px;pointer-events:none;z-index:5}
+.brand{font-weight:900;font-size:17px;text-shadow:0 2px 12px #000c}.brand small{display:block;font-weight:700;font-size:12px;color:#bfe8dd;margin-top:2px}
+.stats{display:flex;gap:8px;direction:ltr;flex-wrap:wrap;justify-content:flex-end}
+.pill{background:#0a2538cc;border:1px solid #ffffff33;border-radius:999px;padding:8px 13px;font-weight:850;font-size:15px;backdrop-filter:blur(6px)}
+.overlay{position:fixed;inset:0;display:grid;place-items:center;z-index:10;padding:18px;background:radial-gradient(720px 430px at 50% 18%,#14665a55,transparent 65%)}
+.card{max-width:580px;width:100%;text-align:center;background:#081d2ee8;border:1px solid #ffffff2e;border-radius:28px;padding:27px 24px;box-shadow:0 30px 80px #000a;backdrop-filter:blur(8px)}
+h1{margin:4px 0 8px;font-size:clamp(32px,7vw,48px);line-height:1.25}h1 .gold{color:#ffd166}
+.sub{color:#d6f2ea;font-size:17px;line-height:1.85;margin:0 0 14px}
+.how{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin:13px 0 19px}
+.how span{background:#ffffff14;border:1px solid #ffffff26;border-radius:14px;padding:9px 12px;font-size:14.5px;font-weight:750}
+.big{display:block;width:100%;border:0;border-radius:18px;padding:17px;font-size:21px;font-weight:900;cursor:pointer;font-family:inherit;background:linear-gradient(145deg,#ffd166,#ff9f43);color:#231400;box-shadow:0 12px 30px #ff9f4355}
+.big:active{transform:scale(.985)}
+.store{display:block;margin-top:14px;color:#7ef0c9;font-weight:850;font-size:16px;text-decoration:none;line-height:1.7}.store:hover{text-decoration:underline}
+.fine{color:#9fc6bd;font-size:13px;margin-top:13px;line-height:1.7}.hide{display:none!important}
+#toast{position:fixed;bottom:118px;right:0;left:0;text-align:center;font-size:28px;font-weight:950;text-shadow:0 3px 14px #000;z-index:6;pointer-events:none;opacity:0;transition:opacity .22s}
+#dropBtn{position:fixed;bottom:18px;right:50%;transform:translateX(50%);z-index:7;border:0;border-radius:999px;padding:16px 42px;font-family:inherit;font-size:20px;font-weight:950;cursor:pointer;background:linear-gradient(145deg,#2dd4bf,#0e7490);color:#fff;box-shadow:0 14px 34px #0009}
+#dropBtn:active{transform:translateX(50%) scale(.97)}
+#soundBtn{position:fixed;bottom:18px;left:16px;z-index:7;border:1px solid #ffffff33;background:#0a2538cc;color:#fff;border-radius:999px;padding:10px 15px;font-family:inherit;font-weight:800;cursor:pointer}
+@media(max-width:560px){.brand{font-size:14px}.pill{font-size:13px;padding:7px 10px}#dropBtn{bottom:16px;padding:15px 34px}}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="برج التركيز ثلاثي الأبعاد"></canvas>
+<div class="hud">
+  <div class="brand">📚 Knowledge Vault<small>برج التركيز · Focus Tower</small></div>
+  <div class="stats">
+    <div class="pill">🏢 <span id="floor">0</span>/25</div>
+    <div class="pill">⭐ <span id="score">0</span></div>
+    <div class="pill">❤️ <span id="lives">3</span></div>
+    <div class="pill">⏱ <span id="time">0</span></div>
+  </div>
+</div>
+<div id="toast"></div>
+<button id="soundBtn" type="button">🔊 الصوت</button>
+<button id="dropBtn" type="button" class="hide">⬇ أسقط الطبقة</button>
+
+<section class="overlay" id="home">
+  <div class="card">
+    <div style="font-size:62px;line-height:1">🏗️📚</div>
+    <h1>برج <span class="gold">التركيز</span></h1>
+    <p class="sub">لعبة ثلاثية الأبعاد مجانية من <b>Knowledge Vault</b>.<br>الطبقة تنزلق يميناً ويساراً ثم أماماً وخلفاً — أسقطها في اللحظة الدقيقة، وحافظ على عرض برجك حتى الطابق <b>25</b>.</p>
+    <div class="how"><span>⌨️ مسافة أو Enter</span><span>👆 اضغط زر الإسقاط</span><span>🎯 إصابة كاملة = نقاط مضاعفة</span><span>❤️ 3 محاولات</span></div>
+    <button class="big" id="startBtn" type="button">▶ ابدأ البناء</button>
+    <a class="store" href="https://billixi.com/store/sellers/knowledge-vault-books" target="_blank" rel="noopener">📖 ابنِ تركيزك ومالك بهدوء — اكتشف كتب Knowledge Vault</a>
+    <p class="fine">بلا تسجيل، بلا إعلانات، وبلا جمع أي بيانات. هدية مجانية للقرّاء والروّاد.</p>
+  </div>
+</section>
+
+<section class="overlay hide" id="end">
+  <div class="card">
+    <div style="font-size:60px;line-height:1" id="endIcon">🏆</div>
+    <h1 id="endTitle">برج مكتمل!</h1>
+    <p class="sub" id="endText"></p>
+    <button class="big" id="againBtn" type="button">🔁 ابنِ برجاً جديداً</button>
+    <a class="store" href="https://billixi.com/store/sellers/knowledge-vault-books" target="_blank" rel="noopener">📖 خطوتك التالية: كتب Knowledge Vault في الإنتاجية والمال الهادئ</a>
+    <p class="fine">شارك اللعبة مع صديق يبني عادة واحدة كل يوم 🧱</p>
+  </div>
+</section>
+
+<script>
+const $=id=>document.getElementById(id);
+const canvas=$('game');
+const engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:true,stencil:true});
+const scene=new BABYLON.Scene(engine);
+scene.clearColor=new BABYLON.Color4(0.02,0.07,0.11,1);
+scene.fogMode=BABYLON.Scene.FOGMODE_EXP2;scene.fogDensity=0.011;
+scene.fogColor=new BABYLON.Color3(0.03,0.10,0.14);
+const camera=new BABYLON.ArcRotateCamera('cam',-Math.PI/2.55,1.08,19,new BABYLON.Vector3(0,2.2,0),scene);
+camera.lowerRadiusLimit=camera.upperRadiusLimit=19;
+const hemi=new BABYLON.HemisphericLight('h',new BABYLON.Vector3(0,1,0),scene);hemi.intensity=1.0;
+const sun=new BABYLON.DirectionalLight('s',new BABYLON.Vector3(-0.45,-1,0.55),scene);sun.intensity=1.25;
+const glow=new BABYLON.GlowLayer('glow',scene);glow.intensity=0.55;
+
+function mat(name,r,g,b,em){
+  const m=new BABYLON.StandardMaterial(name,scene);
+  m.diffuseColor=new BABYLON.Color3(r,g,b);
+  if(em)m.emissiveColor=new BABYLON.Color3(em[0],em[1],em[2]);
+  m.specularColor=new BABYLON.Color3(0.22,0.22,0.26);
+  return m;
+}
+const palette=[
+ [0.10,0.65,0.58],[0.98,0.72,0.25],[0.13,0.45,0.75],[0.92,0.42,0.32],
+ [0.45,0.72,0.35],[0.62,0.45,0.88],[0.95,0.55,0.20],[0.20,0.78,0.82]
+];
+const blockMats=palette.map((c,i)=>mat('block'+i,c[0],c[1],c[2],[c[0]*0.13,c[1]*0.13,c[2]*0.13]));
+const goldMat=mat('gold',1,0.78,0.28,[0.42,0.27,0.05]);
+const darkMat=mat('dark',0.05,0.14,0.20,[0.01,0.04,0.06]);
+const paleMat=mat('pale',0.88,0.94,0.90,[0.08,0.10,0.09]);
+
+// Original procedural plaza, pillars and floating dust
+const ground=BABYLON.MeshBuilder.CreateCylinder('plaza',{diameter:24,height:0.45,tessellation:48},scene);
+ground.position.y=-0.95;ground.material=mat('plazaM',0.05,0.22,0.27,[0.01,0.05,0.06]);
+const rim=BABYLON.MeshBuilder.CreateTorus('rim',{diameter:23.4,thickness:0.16,tessellation:64},scene);
+rim.rotation.x=Math.PI/2;rim.position.y=-0.72;rim.material=goldMat;
+for(let i=0;i<14;i++){
+  const a=i/14*Math.PI*2;
+  const ph=3.2+(i%4)*0.75;
+  const p=BABYLON.MeshBuilder.CreateBox('pillar'+i,{width:0.65,height:ph,depth:0.65},scene);
+  p.position.set(Math.cos(a)*10.2,-0.72+ph/2,Math.sin(a)*10.2);
+  p.rotation.y=-a;p.material=blockMats[i%blockMats.length];
+  const cap=BABYLON.MeshBuilder.CreateSphere('cap'+i,{diameter:0.42,segments:12},scene);
+  cap.position.set(p.position.x,-0.72+ph+0.24,p.position.z);cap.material=goldMat;
+}
+const dust=[];
+const dustMat=mat('dust',1,0.9,0.62,[0.65,0.48,0.16]);
+for(let i=0;i<130;i++){
+  const d=BABYLON.MeshBuilder.CreateSphere('dust'+i,{diameter:0.06+Math.random()*0.10,segments:6},scene);
+  const a=Math.random()*Math.PI*2,r=4+Math.random()*11;
+  d.position.set(Math.cos(a)*r,Math.random()*15-0.5,Math.sin(a)*r);
+  d.material=dustMat;dust.push(d);
+}
+// Crane beam that follows the active layer
+const beam=BABYLON.MeshBuilder.CreateBox('beam',{width:13,height:0.16,depth:0.16},scene);
+beam.material=goldMat;
+const cable=BABYLON.MeshBuilder.CreateCylinder('cable',{diameter:0.045,height:1.15,tessellation:8},scene);
+cable.material=paleMat;
+beam.position.y=30;cable.position.y=30;
+
+const BASE_W=4.6,BASE_D=4.6,H=0.58,GOAL=25;
+let state='home',floor=0,score=0,lives=3,seconds=0,lastTick=0;
+let stack=[],active=null,axis='x',dir=1,speed=3.1,falling=null,perfectStreak=0;
+let soundOn=true,audio=null;
+
+function beep(freq,dur,type='sine',vol=0.10){
+  if(!soundOn)return;
+  try{
+    audio=audio||new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();
+    const o=audio.createOscillator(),g=audio.createGain();
+    o.type=type;o.frequency.value=freq;g.gain.value=vol;
+    g.gain.exponentialRampToValueAtTime(0.001,audio.currentTime+dur);
+    o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+dur);
+  }catch(e){}
+}
+function toast(text){
+  const t=$('toast');t.textContent=text;t.style.opacity=1;
+  clearTimeout(toast._h);toast._h=setTimeout(()=>t.style.opacity=0,1050);
+}
+function hud(){$('floor').textContent=floor;$('score').textContent=score;$('lives').textContent=lives;$('time').textContent=seconds;}
+function makeBlock(w,d,y,cx,cz,matIndex){
+  const b=BABYLON.MeshBuilder.CreateBox('floor'+Math.random(),{width:w,height:H,depth:d},scene);
+  b.position.set(cx,y,cz);b.material=blockMats[matIndex%blockMats.length];
+  const stripe=BABYLON.MeshBuilder.CreateBox('stripe',{width:w*0.92,height:0.07,depth:0.045},scene);
+  stripe.position.set(0,0.13,d/2+0.025);stripe.material=goldMat;stripe.parent=b;
+  return b;
+}
+function clearTower(){
+  for(const s of stack)s.mesh.dispose();
+  if(active)active.mesh.dispose();
+  if(falling)falling.mesh.dispose();
+  stack=[];active=null;falling=null;
+}
+function reset(){
+  clearTower();
+  floor=0;score=0;lives=3;seconds=0;perfectStreak=0;speed=3.1;
+  const base=makeBlock(BASE_W,BASE_D,-0.29,0,0,2);
+  stack.push({mesh:base,w:BASE_W,d:BASE_D,cx:0,cz:0});
+  hud();spawn();
+}
+function spawn(){
+  const prev=stack[stack.length-1];
+  axis=(floor%2===0)?'x':'z';dir=(floor%4<2)?1:-1;
+  const y=floor*H+H/2+1.55;
+  const start=-6.2*dir;
+  const mesh=makeBlock(prev.w,prev.d,y,axis==='x'?start:prev.cx,axis==='z'?start:prev.cz,floor+1);
+  active={mesh,w:prev.w,d:prev.d,cx:mesh.position.x,cz:mesh.position.z,targetY:floor*H+H/2};
+  beam.position.set(0,y+1.18,axis==='z'?0:prev.cz);
+  beam.rotation.y=axis==='z'?Math.PI/2:0;
+  if(axis==='x')beam.position.z=prev.cz;else beam.position.x=prev.cx;
+}
+function drop(){
+  if(state!=='play'||!active||falling)return;
+  falling=active;active=null;beep(330,0.09,'triangle',0.06);
+}
+function settle(){
+  const prev=stack[stack.length-1];
+  const b=falling;falling=null;
+  const offset=axis==='x'?(b.mesh.position.x-prev.cx):(b.mesh.position.z-prev.cz);
+  const size=axis==='x'?prev.w:prev.d;
+  if(Math.abs(offset)>=size){
+    lives--;perfectStreak=0;hud();beep(140,0.35,'sawtooth',0.08);
+    toast('💥 فاتت الطبقة! بقي '+lives+' ❤️');
+    // Let the missed layer tumble away, then continue or end.
+    const m=b.mesh;let vy=0,spin=0;
+    const anim=setInterval(()=>{
+      vy+=0.025;m.position.y-=vy;m.rotation.z+=0.045;m.rotation.x+=0.03;
+      if(++spin>42){clearInterval(anim);m.dispose();}
+    },16);
+    if(lives<=0){end(false);return;}
+    spawn();return;
+  }
+  const perfect=Math.abs(offset)<0.14;
+  let w=b.w,d=b.d,cx=b.mesh.position.x,cz=b.mesh.position.z;
+  if(perfect){
+    cx=prev.cx;cz=prev.cz;perfectStreak++;
+    const pts=40+perfectStreak*10;score+=pts;
+    toast('🎯 إصابة كاملة! +'+pts);beep(880,0.16,'sine',0.11);setTimeout(()=>beep(1174,0.18,'sine',0.09),90);
+  }else{
+    perfectStreak=0;
+    if(axis==='x'){w=prev.w-Math.abs(offset);cx=prev.cx+offset/2;}
+    else{d=prev.d-Math.abs(offset);cz=prev.cz+offset/2;}
+    const pts=10+Math.round(15*(axis==='x'?w/prev.w:d/prev.d));
+    score+=pts;toast('+'+pts+' 🧱');beep(560,0.12,'triangle',0.09);
+  }
+  b.mesh.dispose();
+  const mesh=makeBlock(w,d,b.targetY,cx,cz,floor+1);
+  stack.push({mesh,w,d,cx,cz});
+  floor++;speed=Math.min(7.2,3.1+floor*0.17);hud();
+  if(floor>=GOAL){score+=lives*50+Math.max(0,180-seconds);hud();end(true);return;}
+  spawn();
+}
+function end(won){
+  state='end';$('dropBtn').classList.add('hide');$('end').classList.remove('hide');
+  $('endIcon').textContent=won?'🏆':'🧱';
+  $('endTitle').textContent=won?'برج التركيز اكتمل!':'توقف البناء هنا';
+  $('endText').innerHTML=(won?'وصلت إلى الطابق 25 بثبات البنّائين.':'بنيت '+floor+' من 25 طابقاً — كل محاولة تصقل توقيتك.')+
+    '<br>نقاطك: <b>'+score+'</b> · الوقت: <b>'+seconds+'</b> ثانية';
+  if(won){beep(659,0.2);setTimeout(()=>beep(784,0.2),150);setTimeout(()=>beep(1046,0.32),300);}
+}
+function start(){
+  $('home').classList.add('hide');$('end').classList.add('hide');$('dropBtn').classList.remove('hide');
+  state='play';reset();beep(523,0.14,'triangle',0.09);
+}
+$('startBtn').addEventListener('click',start);
+$('againBtn').addEventListener('click',start);
+$('dropBtn').addEventListener('pointerdown',e=>{e.preventDefault();drop();});
+canvas.addEventListener('pointerdown',()=>{if(state==='play')drop();});
+window.addEventListener('keydown',e=>{
+  if(e.code==='Space'||e.code==='Enter'){
+    e.preventDefault();
+    if(state==='play')drop();else start();
+  }
+});
+$('soundBtn').addEventListener('click',()=>{
+  soundOn=!soundOn;$('soundBtn').textContent=soundOn?'🔊 الصوت':'🔇 صامت';
+  if(soundOn)beep(660,0.1);
+});
+
+let t0=performance.now();
+scene.registerBeforeRender(()=>{
+  const now=performance.now();const dt=Math.min(0.05,(now-t0)/1000);t0=now;
+  for(let i=0;i<dust.length;i++){dust[i].position.y+=Math.sin(now/900+i)*0.0016;dust[i].rotation.y+=0.01;}
+  if(state==='play'){
+    if(now-lastTick>=1000){seconds++;lastTick=now;hud();}
+    if(active){
+      if(axis==='x'){active.mesh.position.x+=dir*speed*dt;
+        if(active.mesh.position.x>6.2){active.mesh.position.x=6.2;dir=-1;}
+        if(active.mesh.position.x<-6.2){active.mesh.position.x=-6.2;dir=1;}
+      }else{active.mesh.position.z+=dir*speed*dt;
+        if(active.mesh.position.z>6.2){active.mesh.position.z=6.2;dir=-1;}
+        if(active.mesh.position.z<-6.2){active.mesh.position.z=-6.2;dir=1;}
+      }
+      cable.position.set(active.mesh.position.x,active.mesh.position.y+0.86,active.mesh.position.z);
+    }
+    if(falling){
+      falling.mesh.position.y-=11*dt;
+      cable.position.set(falling.mesh.position.x,falling.mesh.position.y+0.86,falling.mesh.position.z);
+      if(falling.mesh.position.y<=falling.targetY){falling.mesh.position.y=falling.targetY;settle();}
+    }
+  }
+  const targetY=2.0+Math.min(13.5,floor*H*0.82);
+  camera.target.y+=(targetY-camera.target.y)*Math.min(1,dt*2.2);
+  camera.alpha+=dt*0.018;
+});
+engine.runRenderLoop(()=>scene.render());
+window.addEventListener('resize',()=>engine.resize());
+hud();
+</script>
+</body>
+</html>
